@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>FitnessPro | Calorie & Steps Tracker</title>
+  
+  <style>
+    /* kept your original styles with tiny improvements */
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      margin: 0;
+      padding: 0;
+      background: linear-gradient(135deg, #000428, #004e92);
+      color: #dfd5d5;
+      overflow-x: hidden;
+    }
+    header {
+      background: rgba(0, 0, 0, 0.85);
+      color: #fff;
+      text-align: center;
+      padding: 30px;
+      box-shadow: 0px 4px 12px rgba(0,0,0,0.5);
+      animation: fadeDown 1.5s ease;
+    }
+    header h1 { margin: 0; font-size: 2.2rem; }
+    header p { font-size: 1.0rem; margin-top: 8px; color: #bbb; }
+    /* small user area on header */
+    #userBar { margin-top:10px; font-size:0.95rem; color:#cfe; display:flex; justify-content:center; gap:12px; align-items:center; }
+    .btn-container { text-align: center; margin-bottom: 20px; }
+    button {
+      background: #0077ff; color: rgb(5, 5, 5); padding: 12px 20px; border: none; border-radius: 8px;
+      margin: 10px; cursor: pointer; font-size: 1rem; transition: all 0.3s ease;
+      box-shadow: 0px 3px 8px rgba(0,0,0,0.3);
+    }
+    button:hover { background: #00aaff; transform: scale(1.03); }
+    select, input {
+      padding: 10px; border: none; border-radius: 6px; margin: 10px 0; width: 100%; font-size: 1rem;
+      background: rgba(255,255,255,0.03); color: #fff;
+    }
+    .diet-card, .calculator, .steps-tracker, .history-section {
+      background: rgba(255,255,255,0.08); padding: 20px; border-radius: 12px;
+      box-shadow: 0px 4px 12px rgba(0,0,0,0.4); margin-top: 20px; transition: 0.3s ease;
+    }
+    .summary { background: rgba(0,0,0,0.6); padding: 15px; border-left: 5px solid #00aaff; border-radius: 8px; margin-top: 20px; }
+    .progress-container { background: rgba(255,255,255,0.1); border-radius: 20px; overflow: hidden; margin-top: 15px; }
+    .progress-bar { height: 20px; width: 0%; background: linear-gradient(90deg, #00ff99, #00aaff); transition: width 0.5s ease; }
+    .history-card { background: rgba(0,0,0,0.6); margin: 10px 0; padding: 12px; border-radius: 8px; border-left: 5px solid #00ffcc; cursor: pointer; transition: 0.2s ease; }
+    .history-card:hover { background: rgba(0,0,0,0.8); transform: translateX(5px); }
+    .login-link { text-align: center; margin-top: 10px; }
+    .login-link a { color: #00ffcc; text-decoration: none; font-weight: bold; }
+    @keyframes fadeDown { from { opacity: 0; transform: translateY(-30px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+    .welcomePulse { animation: pulse 0.9s ease; }
+    @keyframes pulse { 0% { transform: scale(0.98); opacity: 0.9 } 100% { transform: scale(1); opacity: 1 } }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>FitnessPro Daily Tracker</h1>
+    <p>Track your calories, steps, and fitness journey every day.</p>
+    <div id="userBar">
+      <span id="welcomeUser">Not signed in</span>
+      <button id="btnGoProfile" style="background:#00cc99;padding:6px 10px;font-size:0.9rem">Profile</button>
+      <button id="btnLogout" style="background:#ff6b6b;padding:6px 10px;font-size:0.9rem">Logout</button>
+    </div>
+  </header>
+
+  <section>
+    <div class="btn-container">
+      <button onclick="showDiet('loss')">Fat Loss Plan</button>
+      <button onclick="showDiet('gain')">Weight Gain Plan</button>
+    </div>
+
+    <label for="datePicker"><strong>Select Date:</strong></label>
+    <input type="date" id="datePicker">
+
+    <div id="output"></div>
+
+    <div class="calculator">
+      <h2>Calorie Calculator</h2>
+      <select id="foodSelect">
+        <option value="200">Oatmeal with Berries - 200 cal</option>
+        <option value="350">Grilled Chicken & Veggies - 350 cal</option>
+        <option value="250">Quinoa Salad - 250 cal</option>
+        <option value="450">Pasta with Olive Oil - 450 cal</option>
+        <option value="300">Protein Shake - 300 cal</option>
+      </select>
+      <button id="btnAddCalories">Add</button>
+      <div id="calResult">Total Calories: 0</div>
+    </div>
+
+    <div class="steps-tracker">
+      <h2>Daily Steps Tracker</h2>
+      <input type="number" id="stepsInput" placeholder="Enter steps (e.g. 8000)">
+      <button id="btnTrackSteps">Track</button>
+      <div id="stepsResult">Steps Recorded: 0</div>
+      <div class="progress-container"><div class="progress-bar" id="progressBar"></div></div>
+    </div>
+
+    <div class="history-section">
+      <h2>History</h2>
+      <div id="historyList"></div>
+    </div>
+
+    <div class="login-link">
+      <p>Want to create an account? <a href="register.html">Register</a> or <a href="login.html">Login</a></p>
+    </div>
+  </section>
+
+  <script>
+    /***** Helper utilities *****/
+    const toISO = d => {
+      const dt = new Date(d || Date.now());
+      const y = dt.getFullYear();
+      const m = String(dt.getMonth()+1).padStart(2,'0');
+      const dd = String(dt.getDate()).padStart(2,'0');
+      return `${y}-${m}-${dd}`;
+    };
+
+    // auth: require login
+    const currentUser = localStorage.getItem('fitness_currentUser') || null;
+    if (!currentUser) {
+      // not logged in -> redirect to login page
+      window.location.href = 'login.html';
+    }
+
+    // per-user history key
+    const HISTORY_KEY = (user) => `history_${user}`;
+
+    // DOM refs
+    const datePicker = document.getElementById('datePicker');
+    const calResultEl = document.getElementById('calResult');
+    const stepsResultEl = document.getElementById('stepsResult');
+    const historyListEl = document.getElementById('historyList');
+    const progressBar = document.getElementById('progressBar');
+    const welcomeUserEl = document.getElementById('welcomeUser');
+    const btnLogout = document.getElementById('btnLogout');
+    const btnProfile = document.getElementById('btnGoProfile');
+
+    // set default date to today ISO
+    datePicker.value = toISO();
+
+    // greet
+    welcomeUserEl.textContent = `Signed in as: ${currentUser}`;
+    welcomeUserEl.classList.add('welcomePulse');
+
+    // Plans data (kept same)
+    const plans = {
+      loss: [
+        { meal: "Oatmeal with Berries", cal: 200 },
+        { meal: "Grilled Chicken & Veggies", cal: 350 },
+        { meal: "Green Smoothie", cal: 180 }
+      ],
+      gain: [
+        { meal: "Rice with Chicken", cal: 500 },
+        { meal: "Protein Shake", cal: 350 },
+        { meal: "Nuts & Dry Fruits", cal: 250 }
+      ]
+    };
+
+    function showDiet(type) {
+      const outputDiv = document.getElementById("output");
+      outputDiv.innerHTML = "";
+      let total = 0;
+      plans[type].forEach(item => {
+        total += item.cal;
+        outputDiv.innerHTML += `<div class="diet-card"><h3>${item.meal}</h3><p>${item.cal} cal</p></div>`;
+      });
+      outputDiv.innerHTML += `<div class="summary"><h3>Plan Summary</h3><p>${type === 'loss' ? 'Fat Loss' : 'Weight Gain'} Plan | Total: ${total} cal</p></div>`;
+    }
+
+    /***** History storage functions (per-user) *****/
+    function readHistoryForUser(user) {
+      return JSON.parse(localStorage.getItem(HISTORY_KEY(user)) || '{}');
+    }
+    function writeHistoryForUser(user, obj) {
+      localStorage.setItem(HISTORY_KEY(user), JSON.stringify(obj));
+    }
+
+    function saveHistory(dateISO, type, value) {
+      const user = currentUser;
+      const history = readHistoryForUser(user);
+      if (!history[dateISO]) history[dateISO] = {};
+      history[dateISO][type] = value;
+      writeHistoryForUser(user, history);
+      // push state
+      historyPush(dateISO, history[dateISO]);
+    }
+
+    function displayHistory() {
+      const user = currentUser;
+      const history = readHistoryForUser(user);
+      historyListEl.innerHTML = "";
+      const dates = Object.keys(history).sort((a,b) => b.localeCompare(a));
+      if (dates.length === 0) {
+        historyListEl.innerHTML = '<div class="small">No history yet.</div>';
+        return;
+      }
+      dates.forEach(date => {
+        const d = history[date];
+        const node = document.createElement('div');
+        node.className = 'history-card';
+        node.innerHTML = `<strong>${date}</strong><div>Calories: ${d.Calories||0}, Steps: ${d.Steps||0}</div>`;
+        node.onclick = () => {
+          datePicker.value = date;
+          loadHistory(date);
+        };
+        historyListEl.appendChild(node);
+      });
+    }
+
+    function loadHistory(date) {
+      const user = currentUser;
+      const history = readHistoryForUser(user);
+      const data = history[date] || {};
+      calResultEl.innerText = `Total Calories: ${data.Calories || 0}`;
+      const steps = data.Steps || 0;
+      stepsResultEl.innerText = `Steps Recorded: ${steps} / 10000`;
+      progressBar.style.width = Math.min((steps/10000)*100, 100) + '%';
+      historyPush(date, data);
+    }
+
+    function historyPush(date, data) {
+      const state = { date, data };
+      history.pushState(state, '', `?date=${date}`);
+    }
+
+    // fix for popstate
+    window.addEventListener('popstate', (e) => {
+      if (e.state && e.state.date) {
+        loadHistory(e.state.date);
+      }
+    });
+
+    /***** Button handlers and interactions *****/
+    document.getElementById('btnAddCalories').addEventListener('click', () => {
+      const val = parseInt(document.getElementById('foodSelect').value) || 0;
+      // use ISO date
+      const date = datePicker.value || toISO();
+      // accumulate per date (read existing)
+      const history = readHistoryForUser(currentUser);
+      const prev = history[date] && history[date].Calories ? Number(history[date].Calories) : 0;
+      const newVal = prev + val;
+      saveHistory(date, 'Calories', newVal);
+      // update UI
+      calResultEl.innerText = `Total Calories: ${newVal}`;
+      displayHistory();
+    });
+
+    document.getElementById('btnTrackSteps').addEventListener('click', () => {
+      const steps = parseInt(document.getElementById('stepsInput').value) || 0;
+      const date = datePicker.value || toISO();
+      saveHistory(date, 'Steps', steps);
+      stepsResultEl.innerText = `Steps Recorded: ${steps} / 10000`;
+      progressBar.style.width = Math.min((steps/10000)*100, 100) + '%';
+      displayHistory();
+    });
+
+    datePicker.addEventListener('change', () => {
+      const d = datePicker.value || toISO();
+      loadHistory(d);
+    });
+
+    btnLogout.addEventListener('click', () => {
+      localStorage.removeItem('fitness_currentUser');
+      window.location.href = 'tusharlogin.html';
+    });
+
+    btnProfile.addEventListener('click', () => {
+      // quick profile display from stored users
+      const users = JSON.parse(localStorage.getItem('fitness_users') || '[]');
+      const u = users.find(x => x.username === currentUser);
+      if (!u) {
+        alert('Profile not found.');
+        return;
+      }
+      alert(`User: ${u.username}\nDOB: ${u.dob || 'N/A'}\nLocation: ${u.location || 'N/A'}`);
+    });
+
+    // initialize: load today's data and display history
+    (function init() {
+      const params = new URLSearchParams(location.search);
+      const qdate = params.get('date');
+      const startDate = qdate || toISO();
+      datePicker.value = startDate;
+      // load data if any
+      loadHistory(startDate);
+      displayHistory();
+    })();
+  </script>
+</body>
+</html>

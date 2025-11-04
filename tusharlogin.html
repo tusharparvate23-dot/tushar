@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Login | FitnessPro</title>
+  <style>
+    body { font-family:'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin:0; background:linear-gradient(135deg,#000428,#004e92); color:#f4f4f4; display:flex; align-items:center; justify-content:center; min-height:100vh; }
+    .card { width:340px; padding:20px; border-radius:12px; background:rgba(255,255,255,0.03); box-shadow:0 10px 30px rgba(0,0,0,.6); }
+    h2 { margin:0 0 8px; color:#00aaff; text-align:center; }
+    input { width:100%; padding:10px; margin-top:10px; border-radius:8px; border:none; background:rgba(255,255,255,0.03); color:#fff; }
+    button { width:100%; padding:11px; margin-top:14px; border-radius:8px; border:none; background:#00aaff; color:#fff; font-weight:600; cursor:pointer; }
+    .msg { margin-top:10px; text-align:center; display:none; }
+    a { color:#00ffcc; display:block; text-align:center; margin-top:12px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2>Login to FitnessPro</h2>
+    <input id="username" placeholder="User name">
+    <input id="password" type="password" placeholder="Password">
+    <button id="btnLogin">Login</button>
+    <div id="msg" class="msg" aria-live="polite"></div>
+    <a href="tusharregister.html">Don't have an account? Register</a>
+  </div>
+
+  <script>
+    const btn = document.getElementById('btnLogin');
+    const msg = document.getElementById('msg');
+
+    function showMsg(t, err=false) { msg.style.display='block'; msg.style.color = err ? '#ff9d9d' : '#b9ffcf'; msg.textContent = t; }
+
+    btn.addEventListener('click', () => {
+      msg.style.display = 'none';
+      const username = (document.getElementById('username').value || '').trim();
+      const password = (document.getElementById('password').value || '');
+      if (!username || !password) { showMsg('Fill both fields', true); return; }
+
+      const users = JSON.parse(localStorage.getItem('fitness_users') || '[]');
+      const user = users.find(u => u.username.toLowerCase() === username.toLowerCase() && u.password === password);
+      if (!user) { showMsg('Invalid credentials', true); return; }
+
+      // set current user and optionally save last login location/time
+      localStorage.setItem('fitness_currentUser', user.username);
+
+      // try adding lastLogin with geolocation (best-effort)
+      if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(pos => {
+          const usersAll = JSON.parse(localStorage.getItem('fitness_users') || '[]');
+          const idx = usersAll.findIndex(x => x.username === user.username);
+          if (idx > -1) {
+            usersAll[idx].lastLogin = { lat: pos.coords.latitude, lon: pos.coords.longitude, at: new Date().toISOString() };
+            localStorage.setItem('fitness_users', JSON.stringify(usersAll));
+          }
+          proceed();
+        }, () => proceed(), { timeout:7000 });
+      } else proceed();
+
+      function proceed() {
+        showMsg('Login successful — redirecting...');
+        setTimeout(() => {
+          // small welcome pulse handled on index
+          window.location.href = 'tushar.html';
+        }, 700);
+      }
+    });
+  </script>
+</body>
+</html>
